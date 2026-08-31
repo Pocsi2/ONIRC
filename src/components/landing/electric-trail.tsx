@@ -64,6 +64,8 @@ export function ElectricTrail({ className }: ElectricTrailProps) {
     const echoPath = echoPathRef.current;
     if (!root || !corePath || !echoPath) return;
 
+    let requestRender = () => {};
+
     const measure = () => {
       viewportRef.current = {
         width: Math.max(window.innerWidth, 1),
@@ -71,6 +73,7 @@ export function ElectricTrail({ className }: ElectricTrailProps) {
         finePointer: window.matchMedia("(hover: hover) and (pointer: fine)").matches,
       };
       seamX.set(viewportRef.current.width * fieldScale.get());
+      requestRender();
     };
 
     const sampleScroll = () => {
@@ -89,6 +92,7 @@ export function ElectricTrail({ className }: ElectricTrailProps) {
       sample.progress = clamp(y / scrollable);
       sample.y = y;
       sample.sampledAt = now;
+      requestRender();
     };
 
     const samplePointer = (event: PointerEvent) => {
@@ -106,10 +110,12 @@ export function ElectricTrail({ className }: ElectricTrailProps) {
       sample.y = y;
       sample.active = true;
       sample.sampledAt = now;
+      requestRender();
     };
 
     const releasePointer = () => {
       pointerRef.current.active = false;
+      requestRender();
     };
 
     measure();
@@ -135,6 +141,7 @@ export function ElectricTrail({ className }: ElectricTrailProps) {
     document.documentElement.addEventListener("pointerleave", releasePointer, { passive: true });
 
     let frame = 0;
+    let settleUntil = performance.now() + 480;
     let previousFrame = performance.now();
     let energy = 0;
     let coverage = fieldScale.get();
@@ -203,10 +210,22 @@ export function ElectricTrail({ className }: ElectricTrailProps) {
       echoPath.style.opacity = String(clamp(0.08 + energy * 0.16, 0.08, 0.24));
       root.style.setProperty("--electric-energy", energy.toFixed(3));
 
-      frame = window.requestAnimationFrame(render);
+      if (now < settleUntil || energy > 0.012) {
+        frame = window.requestAnimationFrame(render);
+      } else {
+        frame = 0;
+      }
     };
 
-    frame = window.requestAnimationFrame(render);
+    requestRender = () => {
+      settleUntil = performance.now() + 420;
+      if (frame === 0) {
+        previousFrame = performance.now();
+        frame = window.requestAnimationFrame(render);
+      }
+    };
+
+    requestRender();
 
     return () => {
       window.cancelAnimationFrame(frame);

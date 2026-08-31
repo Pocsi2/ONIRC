@@ -26,6 +26,19 @@ export const pageEnter: Variants = {
   },
 };
 
+export const pageExit: Variants = {
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: transitions.instant,
+  },
+  hidden: {
+    opacity: 0,
+    y: -10,
+    transition: transitions.standard,
+  },
+};
+
 export const softReveal: Variants = {
   hidden: { opacity: 0, y: 12 },
   visible: {
@@ -52,6 +65,62 @@ export const pearlMotion = {
   selected: { scale: 1.11 },
   tap: { scale: 0.985 },
 } satisfies Variants;
+
+export const pearlHover: Variants = {
+  rest: pearlMotion.rest,
+  hover: {
+    ...pearlMotion.hover,
+    transition: transitions.fast,
+  },
+};
+
+export const pearlSelected: Variants = {
+  rest: pearlMotion.rest,
+  selected: {
+    ...pearlMotion.selected,
+    transition: transitions.dream,
+  },
+};
+
+export const memoryReturn: Variants = {
+  visible: {
+    opacity: 1,
+    scale: 1,
+    y: 0,
+    transition: transitions.dream,
+  },
+  hidden: {
+    opacity: 0,
+    scale: 0.985,
+    y: 12,
+    transition: transitions.expressive,
+  },
+};
+
+export const ambientFloat: Variants = {
+  rest: { y: 0, opacity: 0.72 },
+  float: {
+    y: -5,
+    opacity: 0.82,
+    transition: {
+      duration: motionDurations.ambientSlow,
+      ease: "easeInOut",
+      repeat: Infinity,
+      repeatType: "mirror",
+    },
+  },
+};
+
+export const motionVariants = {
+  pageEnter,
+  pageExit,
+  softReveal,
+  dreamReveal,
+  pearlHover,
+  pearlSelected,
+  memoryReturn,
+  ambientFloat,
+} as const;
 
 export const calendarRecede: Variants = {
   rest: { opacity: 1 },

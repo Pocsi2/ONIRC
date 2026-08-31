@@ -3,7 +3,7 @@ import type { Transition } from "motion/react";
 export const motionDurations = {
   instant: 0.1,
   fast: 0.18,
-  standard: 0.34,
+  standard: 0.32,
   expressive: 0.56,
   dream: 0.82,
   ambientSlow: 24,
@@ -16,6 +16,10 @@ export const motionEase = {
   dream: [0.2, 0.8, 0.2, 1],
   material: [0.22, 1, 0.36, 1],
 } as const;
+
+// Alias semántico: los componentes nuevos deben leer la intención del movimiento,
+// mientras motionEase se conserva para compatibilidad con las superficies existentes.
+export const motionEasings = motionEase;
 
 export const motionSprings = {
   pearl: {
