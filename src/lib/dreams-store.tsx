@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useAuthSession } from "@/lib/auth-store";
 import { isPublicArchiveAvailable } from "@/lib/archive-state";
+import { createDreamOperationCoordinator } from "@/lib/dream-operation-queue";
 import { hueForId, slugifyDream, type Dream, type DreamDraft, type SavedDraft } from "@/lib/dreams";
 import { clearAllLocalDreams, clearDraft, loadDraft, loadDreams, saveDraft, saveDreams, type PersistenceStatus } from "@/lib/dreams-repository";
 import { normalizeDraft } from "@/lib/dreams-schema";
@@ -96,6 +97,7 @@ export function DreamStoreProvider({ children }: { children: React.ReactNode }) 
   const unsubscribeCloudRef = React.useRef<(() => void) | null>(null);
   const subscriptionTokenRef = React.useRef(0);
   const cloudSessionRef = React.useRef(0);
+  const operationCoordinator = React.useMemo(() => createDreamOperationCoordinator(), []);
 
   const beginCloudSubscription = React.useCallback((userId: string) => {
     unsubscribeCloudRef.current?.();
@@ -193,12 +195,14 @@ export function DreamStoreProvider({ children }: { children: React.ReactNode }) 
     const dreams = [...getClientSnapshot().dreams, dream];
     setState({ ...getClientSnapshot(), dreams, persistence: saveDreams(dreams), isReady: true });
     if (user && cloud.status === "synced") {
-      void import("@/lib/cloud-dreams")
-        .then(({ saveDreamToCloud }) => saveDreamToCloud(user.uid, dream))
+      void operationCoordinator.run(dream.id, async () => {
+        const { saveDreamToCloud } = await import("@/lib/cloud-dreams");
+        await saveDreamToCloud(user.uid, dream);
+      })
         .catch(() => setCloud({ status: "error", message: "El sueño quedó guardado localmente; la copia privada no se actualizó." }));
     }
     return dream;
-  }, [cloud.status, user]);
+  }, [cloud.status, operationCoordinator, user]);
 
   const updateDream = React.useCallback((id: string, draft: DreamDraft) => {
     const snapshot = getClientSnapshot();
@@ -208,12 +212,14 @@ export function DreamStoreProvider({ children }: { children: React.ReactNode }) 
     const dreams = snapshot.dreams.map((dream) => (dream.id === id ? updated : dream));
     setState({ ...snapshot, dreams, persistence: saveDreams(dreams), isReady: true });
     if (user && cloud.status === "synced") {
-      void import("@/lib/cloud-dreams")
-        .then(({ saveDreamToCloud }) => saveDreamToCloud(user.uid, updated))
+      void operationCoordinator.run(id, async () => {
+        const { saveDreamToCloud } = await import("@/lib/cloud-dreams");
+        await saveDreamToCloud(user.uid, updated);
+      })
         .catch(() => setCloud({ status: "error", message: "El cambio quedó guardado localmente; la copia privada no se actualizó." }));
     }
     return updated;
-  }, [cloud.status, user]);
+  }, [cloud.status, operationCoordinator, user]);
 
   const removeDream = React.useCallback((id: string) => {
     const snapshot = getClientSnapshot();
@@ -222,17 +228,20 @@ export function DreamStoreProvider({ children }: { children: React.ReactNode }) 
     const dreams = snapshot.dreams.filter((dream) => dream.id !== id);
     setState({ ...snapshot, dreams, persistence: saveDreams(dreams), isReady: true });
     if (user && cloud.status === "synced") {
-      void (async () => {
-        if (current.visibility === "public" && isPublicArchiveAvailable) {
+      operationCoordinator.rememberVisibility(id, current.visibility ?? "private");
+      void operationCoordinator.run(id, async () => {
+        if (operationCoordinator.isPublic(id)) {
+          if (!isPublicArchiveAvailable) throw new Error("El archivo público está en preparación.");
           const { unpublishDreamThroughArchive } = await import("@/lib/public-archive");
           await unpublishDreamThroughArchive(id);
+          operationCoordinator.rememberVisibility(id, "private");
         }
         const { deleteDreamFromCloud } = await import("@/lib/cloud-dreams");
         await deleteDreamFromCloud(user.uid, id);
-      })().catch(() => setCloud({ status: "error", message: "El borrado se aplicó localmente; la copia privada no se actualizó." }));
+      }).catch(() => setCloud({ status: "error", message: "El borrado se aplicó localmente; la copia privada no se actualizó." }));
     }
     return current;
-  }, [cloud.status, user]);
+  }, [cloud.status, operationCoordinator, user]);
 
   const restoreDream = React.useCallback((dream: Dream) => {
     const snapshot = getClientSnapshot();
@@ -244,11 +253,13 @@ export function DreamStoreProvider({ children }: { children: React.ReactNode }) 
     const dreams = snapshot.dreams.some((item) => item.id === restored.id) ? snapshot.dreams : [...snapshot.dreams, restored];
     setState({ ...snapshot, dreams, persistence: saveDreams(dreams), isReady: true });
     if (user && cloud.status === "synced") {
-      void import("@/lib/cloud-dreams")
-        .then(({ saveDreamToCloud }) => saveDreamToCloud(user.uid, restored))
+      void operationCoordinator.run(restored.id, async () => {
+        const { saveDreamToCloud } = await import("@/lib/cloud-dreams");
+        await saveDreamToCloud(user.uid, restored);
+      })
         .catch(() => setCloud({ status: "error", message: "La restauración se aplicó localmente; la copia privada no se actualizó." }));
     }
-  }, [cloud.status, user]);
+  }, [cloud.status, operationCoordinator, user]);
 
   const publishDream = React.useCallback(async (id: string, publicName: string) => {
     if (!user || cloud.status !== "synced") return false;
@@ -260,25 +271,29 @@ export function DreamStoreProvider({ children }: { children: React.ReactNode }) 
     const cleanName = publicName.trim().slice(0, 32);
     if (cleanName.length < 2) return false;
     const published = { ...current, visibility: "public" as const, updatedAt: new Date().toISOString() };
-    try {
-      const [{ saveDreamToCloud }, { publishDreamThroughArchive }] = await Promise.all([
-        import("@/lib/cloud-dreams"),
-        import("@/lib/public-archive"),
-      ]);
-      // Publishing immediately after creation must not race the asynchronous
-      // private sync. The trusted Worker can only project an existing source.
-      await saveDreamToCloud(user.uid, current);
-      await publishDreamThroughArchive(id, cleanName);
-      const dreams = snapshot.dreams.map((dream) => dream.id === id ? published : dream);
-      setState({ ...snapshot, dreams, persistence: saveDreams(dreams), isReady: true });
-      setCloud((currentCloud) => ({ ...currentCloud, publicName: cleanName }));
-      return true;
-    } catch {
-      const message = "No se pudo publicar el sueño. Sigue siendo privado.";
-      setCloud((currentCloud) => ({ ...currentCloud, status: "error", message }));
-      throw new Error(message);
-    }
-  }, [cloud.status, user]);
+    return operationCoordinator.run(id, async () => {
+      try {
+        const [{ saveDreamToCloud }, { publishDreamThroughArchive }] = await Promise.all([
+          import("@/lib/cloud-dreams"),
+          import("@/lib/public-archive"),
+        ]);
+        // Publishing immediately after creation must not race the asynchronous
+        // private sync. The trusted Worker can only project an existing source.
+        await saveDreamToCloud(user.uid, current);
+        await publishDreamThroughArchive(id, cleanName);
+        operationCoordinator.rememberVisibility(id, "public");
+        const latest = getClientSnapshot();
+        const dreams = latest.dreams.map((dream) => dream.id === id ? { ...dream, visibility: published.visibility, updatedAt: published.updatedAt } : dream);
+        setState({ ...latest, dreams, persistence: saveDreams(dreams), isReady: true });
+        setCloud((currentCloud) => ({ ...currentCloud, publicName: cleanName }));
+        return true;
+      } catch {
+        const message = "No se pudo publicar el sueño. Sigue siendo privado.";
+        setCloud((currentCloud) => ({ ...currentCloud, status: "error", message }));
+        throw new Error(message);
+      }
+    });
+  }, [cloud.status, operationCoordinator, user]);
 
   const makeDreamPrivate = React.useCallback(async (id: string) => {
     if (!user || cloud.status !== "synced") return;
@@ -287,17 +302,21 @@ export function DreamStoreProvider({ children }: { children: React.ReactNode }) 
     const current = snapshot.dreams.find((dream) => dream.id === id);
     if (!current || current.visibility !== "public") return;
     const privateDream = { ...current, visibility: "private" as const, updatedAt: new Date().toISOString() };
-    try {
-      const { unpublishDreamThroughArchive } = await import("@/lib/public-archive");
-      await unpublishDreamThroughArchive(id);
-      const dreams = snapshot.dreams.map((dream) => dream.id === id ? privateDream : dream);
-      setState({ ...snapshot, dreams, persistence: saveDreams(dreams), isReady: true });
-    } catch {
-      const message = "No se pudo retirar la publicación. El sueño sigue público hasta que se confirme el cambio.";
-      setCloud((currentCloud) => ({ ...currentCloud, status: "error", message }));
-      throw new Error(message);
-    }
-  }, [cloud.status, user]);
+    return operationCoordinator.run(id, async () => {
+      try {
+        const { unpublishDreamThroughArchive } = await import("@/lib/public-archive");
+        await unpublishDreamThroughArchive(id);
+        operationCoordinator.rememberVisibility(id, "private");
+        const latest = getClientSnapshot();
+        const dreams = latest.dreams.map((dream) => dream.id === id ? { ...dream, visibility: privateDream.visibility, updatedAt: privateDream.updatedAt } : dream);
+        setState({ ...latest, dreams, persistence: saveDreams(dreams), isReady: true });
+      } catch {
+        const message = "No se pudo retirar la publicación. El sueño sigue público hasta que se confirme el cambio.";
+        setCloud((currentCloud) => ({ ...currentCloud, status: "error", message }));
+        throw new Error(message);
+      }
+    });
+  }, [cloud.status, operationCoordinator, user]);
 
   const resetDreams = React.useCallback(() => {
     clearAllLocalDreams();
