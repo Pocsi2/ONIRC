@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronLeft, ChevronRight, CloudOff, Compass, Globe2, LoaderCircle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CloudOff, Compass, Globe2, LoaderCircle, ShieldCheck } from "lucide-react";
 import { DreamPearl } from "@/components/dream-pearl";
 import { PageTransition } from "@/components/motion/page-transition";
 import { isPublicArchiveAvailable } from "@/lib/archive-state";
 import { formatDreamDate } from "@/lib/dreams";
 import { reducedTransition, transitions } from "@/lib/motion/tokens";
 import type { PublicDream } from "@/lib/public-archive";
+import { ViewTransitionLink } from "@/components/view-transition-link";
 
 function PublicArchiveStage({ dreams }: { dreams: PublicDream[] }) {
   const reducedMotion = useReducedMotion();
@@ -123,6 +124,7 @@ export function PublicDreamFeed() {
             <ShieldCheck className="h-5 w-5 text-memory-accessible" aria-hidden="true" />
             <p className="mt-5 font-display text-4xl leading-none">Publicación desactivada.</p>
             <p className="mt-4 text-sm leading-7 text-text-secondary">Estamos completando la revisión de privacidad antes de habilitar publicaciones.</p>
+            <ViewTransitionLink href="/calendar" className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border-quiet)] px-4 text-sm text-text-secondary transition-colors hover:text-text-primary" aria-label="Volver a mi calendario privado"><ArrowLeft className="h-3.5 w-3.5" /> Volver a mi calendario privado</ViewTransitionLink>
           </div>
         </section>
       </PageTransition>

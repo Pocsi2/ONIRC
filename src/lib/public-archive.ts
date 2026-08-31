@@ -8,6 +8,17 @@ export { isPublicArchiveAvailable, publicArchiveApiUrl, publicArchiveState };
 
 type ArchiveErrorBody = { message?: unknown };
 const archiveHueSet = new Set<string>(DREAM_HUES);
+const publicDreamFields = new Set([
+  "id",
+  "visibility",
+  "schemaVersion",
+  "date",
+  "title",
+  "body",
+  "hue",
+  "authorName",
+  "publishedAt",
+]);
 
 export function toArchiveErrorMessage(error: unknown, action: "publish" | "unpublish" = "publish") {
   if (error instanceof Error && error.name === "AbortError") return "La operación fue cancelada.";
@@ -63,9 +74,11 @@ async function requestArchive<Result>(path: string, body: Record<string, unknown
   return readArchiveResponse<Result>(response);
 }
 
-function isPublicDream(value: unknown): value is PublicDream {
+export function isPublicDream(value: unknown): value is PublicDream {
   if (!value || typeof value !== "object") return false;
   const dream = value as Partial<PublicDream>;
+  const keys = Object.keys(value);
+  if (keys.length !== publicDreamFields.size || keys.some((key) => !publicDreamFields.has(key))) return false;
   return typeof dream.id === "string"
     && dream.visibility === "visible"
     && dream.schemaVersion === 2
