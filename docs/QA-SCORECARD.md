@@ -1,29 +1,40 @@
-# Onirc — Scorecard QA
+# Onirc — Scorecard de QA
 
-Fecha: 14 de agosto de 2026
-Release: **Archivo de luz — Release Candidate**
+Fecha: 30 de agosto de 2026
+Rama: `codex/archivo-vivo-design`
+Release: «Archivo de luz» — candidata, no promovida
 
-## Evidencia de la rama
+## Evidencia reproducible de esta rama
 
-| Área | Estado | Evidencia |
+| Gate | Estado | Evidencia |
 | --- | --- | --- |
-| Dirección de arte y materiales | Verificado | Perla para memoria, Frost para herramientas y Ópalo para foco; el calendario conserva una trama temporal sin tarjetas por día. |
-| Flujo personal | Aprobado en regresión | Playwright cubre crear, editar, borrar/deshacer, colección múltiple, escritura progresiva y retorno a la Perla. |
-| Frontera Firestore | Aprobada localmente | El emulador cubre propietario, visitante, segunda cuenta, proyección heredada y toda lectura/escritura pública directa. |
-| Worker confiable | Aprobado localmente; pendiente de despliegue | Typecheck, lint y tres pruebas de frontera cubren health, token requerido y CORS limitado. |
-| Contrato de publicación | Aprobado localmente | Pruebas de esquema verifican proyección v2 exacta, rechazo de ownerId, sourceDreamId, campos desconocidos y fechas imposibles. |
-| GitHub Pages | Verificado en main; pendiente de SHA de esta rama | Build estático y workflow validan inicio, calendar y explorar antes del artefacto. |
-| Lint, tipos y unitarias | En validación de cierre | El gate exige lint, typecheck, worker:check y pruebas unitarias antes de PR. |
-| Accesibilidad | Aprobada en regresión previa | axe, etiquetas persistentes, foco de retorno, objetivos de 44 px y reduced motion se cubren en E2E. |
-| Rendimiento | Aprobado en regresión previa | La carga anónima difiere Firebase; el Worker concentra sólo acciones de archivo y una lectura editorial limitada. |
+| Build estático | PASS | `npm run build`; se generan `/`, `/calendar/` y `/explorar/`. |
+| Lint | PASS | `npm run lint`. |
+| TypeScript | PASS | `npm run typecheck`. |
+| Unitarias | PASS | `npm test`; incluye store, schema público, cola de mutaciones, errores y motion. |
+| Worker | PASS local | `npm run worker:check`; contratos del Worker sin secretos. |
+| Reglas Firestore | PENDIENTE DE EJECUCIÓN LOCAL | `npm run test:rules` requiere Firestore Emulator/Java; CI lo ejecuta. |
+| E2E de rutas | PASS | `tests/e2e/release.spec.ts`: rutas estáticas, archivo congelado, retorno seguro y matriz responsive. |
+| E2E de producto | PASS | `tests/e2e/onirc.spec.ts`: crear, editar, borrar/deshacer, colección, foco, reduced motion, borrador y frontera de publicación. |
+| E2E de portada | PASS | `tests/e2e/landing.spec.ts`: tres actos, dos rutas en primer viewport, axe, reduced motion y entrada rápida. |
+| Privacidad pública | PASS en contrato / INACTIVA en producción | Allow-list exacta en cliente/Worker; Firestore niega acceso directo; estado público sigue congelado. |
+| Lighthouse | PENDIENTE | Ejecutar `npm run qa:lighthouse` y adjuntar reportes generados. |
 
-## Gates de activación que aún requieren estado externo
+## Matriz de viewport
 
-1. Crear el Worker Free y sus secretos en Cloudflare.
-2. Configurar los environments protegidos firebase-production y cloudflare-archive-production.
-3. Desplegar reglas, Worker y retirar por completo las proyecciones heredadas.
-4. Validar publicar, retirar, reporte y feed con cuentas reales en la URL de Pages.
-5. Añadir las variables de Pages sólo después de esa validación.
-6. Revisar visualmente el SHA publicado en 320, 390, 768, 1366, 1440 y 1920 px.
+La prueba de release verifica sin overflow y sin violaciones axe en 320×568, 390×844, 768×1024, 1366×768, 1440×900 y 1920×1080 para el calendario. La portada tiene cobertura dedicada en 320×568 y 390×844.
 
-No se declara aún una candidatura de premio ni un archivo público activo: faltan la evidencia de despliegue real y la revisión humana final.
+## Criterio de promoción
+
+No se declara una release candidata pública hasta que estén en PASS:
+
+1. reglas Firestore con emulador;
+2. Worker con secretos fuera del repositorio;
+3. retiro heredado completo;
+4. pruebas reales de Google/correo, publicación, retiro y reporte;
+5. Lighthouse y revisión visual humana en la matriz completa;
+6. consola limpia en Pages.
+
+## Decisión
+
+El código local está preparado y probado para revisión. La publicación sigue congelada deliberadamente; ningún gate externo se infiere por el hecho de que compile.
