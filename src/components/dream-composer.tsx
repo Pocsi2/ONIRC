@@ -10,6 +10,7 @@ import type { Dream, DreamDraft } from "@/lib/dreams";
 import { normalizeNeuroFileUrl, todayIso, type DreamVisibility } from "@/lib/dreams";
 import { useDreamStore } from "@/lib/dreams-store";
 import { isPublicArchiveAvailable } from "@/lib/archive-state";
+import { toArchiveErrorMessage } from "@/lib/public-archive";
 import { reducedTransition, transitions } from "@/lib/motion/tokens";
 
 type ComposerProps = {
@@ -44,6 +45,7 @@ export function DreamComposer({ mode, dream, initialDate, onClose, onSaved }: Co
   const [error, setError] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [isDirty, setIsDirty] = React.useState(false);
+  const [savedDreamId, setSavedDreamId] = React.useState<string | null>(dream?.id ?? null);
   const [confirmDiscard, setConfirmDiscard] = React.useState(false);
   const hasNarrative = body.trim().length > 0;
   const revealDetails = isEdit || hasNarrative;
@@ -139,18 +141,20 @@ export function DreamComposer({ mode, dream, initialDate, onClose, onSaved }: Co
     }
     const draft: DreamDraft = { date: cleanDate, title: cleanTitle, body: cleanBody, neuroFileUrl: normalizedNeuroUrl };
     setSaving(true);
-    const saved = isEdit && dream ? updateDream(dream.id, draft) : addDream(draft);
+    const saved = savedDreamId ? updateDream(savedDreamId, draft) : addDream(draft);
     if (!saved) {
       setError("Registro no encontrado.");
       setSaving(false);
       return;
     }
+    setSavedDreamId(saved.id);
     try {
       if (visibility === "public" && saved.visibility !== "public") await publishDream(saved.id, cleanPseudonym);
       if (visibility === "private" && saved.visibility === "public") await makeDreamPrivate(saved.id);
-    } catch {
-      // The private source is already preserved. The store exposes the precise
-      // cloud error and the detail view remains the safe retry path.
+    } catch (submissionError) {
+      setError(toArchiveErrorMessage(submissionError, visibility === "public" ? "publish" : "unpublish"));
+      setSaving(false);
+      return;
     }
     clearLocalDraft();
     setIsDirty(false);

@@ -9,6 +9,13 @@ export { isPublicArchiveAvailable, publicArchiveApiUrl, publicArchiveState };
 type ArchiveErrorBody = { message?: unknown };
 const archiveHueSet = new Set<string>(DREAM_HUES);
 
+export function toArchiveErrorMessage(error: unknown, action: "publish" | "unpublish" = "publish") {
+  if (error instanceof Error && error.name === "AbortError") return "La operación fue cancelada.";
+  return action === "unpublish"
+    ? "No se pudo retirar la publicación. El sueño sigue público hasta confirmar el cambio."
+    : "No se pudo publicar el sueño. Sigue siendo privado.";
+}
+
 /** The browser accepts only the same narrow projection returned by the Worker. */
 export type PublicDream = {
   id: string;

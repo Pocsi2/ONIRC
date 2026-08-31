@@ -119,3 +119,19 @@ test("mantiene privada la referencia EEG/fMRI y hace explícita la publicación"
   await page.getByRole("button", { name: "Actualizar" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Inicia sesión" })).toBeVisible();
 });
+
+test("conserva el formulario cuando el archivo público está congelado", async ({ page }) => {
+  await startWithEmptyCalendar(page);
+  await page.getByRole("button", { name: "Registrar sueño" }).click();
+  const narrative = "Una memoria permanece disponible aunque la publicación esté detenida.";
+  await page.locator("#dream-body").fill(narrative);
+  await page.locator("#dream-title").fill("Archivo detenido");
+  await page.getByRole("button", { name: "Hacer público" }).click();
+  await page.locator("#dream-pseudonym").fill("Marea de prueba");
+  await page.getByRole("button", { name: "Guardar y publicar" }).click();
+
+  await expect(page.getByRole("alert").filter({ hasText: "Inicia sesión" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator("#dream-body")).toHaveValue(narrative);
+  await expect(page.locator("#dream-title")).toHaveValue("Archivo detenido");
+});
