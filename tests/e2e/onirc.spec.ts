@@ -18,7 +18,7 @@ async function recordDream(page: import("@playwright/test").Page, title: string,
   await titleField.fill(title);
   await expect(bodyField).toHaveValue(body);
   await expect(titleField).toHaveValue(title);
-  await page.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: /Guardar/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
@@ -77,7 +77,7 @@ test("escribe antes de clasificar y conserva el punto de origen al volver", asyn
   const title = page.locator("#dream-title");
   await title.fill("Escalera de sal");
   await expect(title).toHaveValue("Escalera de sal");
-  await page.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: /Guardar/ }).click();
   const pearl = page.getByRole("button", { name: /Abrir sueño: Escalera de sal/ });
   await pearl.click();
   await expect(page).toHaveURL(/dream=/);
@@ -100,7 +100,7 @@ test("mantiene privada la referencia EEG/fMRI y hace explícita la publicación"
   const neuroFile = page.locator("#dream-neuro-file");
   await neuroFile.fill("https://example.test/studies/eeg-42");
   await expect(neuroFile).toHaveValue("https://example.test/studies/eeg-42");
-  await page.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: /Guardar/ }).click();
   await page.getByRole("button", { name: /Abrir sueño: Señal blanca/ }).click();
   await expect(page.getByRole("link", { name: "Abrir referencia EEG / fMRI" })).toHaveAttribute("href", "https://example.test/studies/eeg-42");
 
@@ -118,6 +118,19 @@ test("mantiene privada la referencia EEG/fMRI y hace explícita la publicación"
   await expect(page.locator("#dream-pseudonym")).toHaveValue("Marea de prueba");
   await page.getByRole("button", { name: "Actualizar" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Inicia sesión" })).toBeVisible();
+});
+
+test("nombra el acto de guardar y recupera el borrador local", async ({ page }) => {
+  await startWithEmptyCalendar(page);
+  await page.getByRole("button", { name: "Registrar sueño" }).click();
+  await expect(page.locator("#dream-body")).toBeFocused();
+  await page.locator("#dream-body").fill("Una memoria de prueba con suficiente contenido.");
+  await expect(page.getByRole("button", { name: "Privado" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Guardar memoria" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Volver a leer" })).toBeVisible();
+  await page.waitForTimeout(450);
+  await page.reload();
+  await expect(page.locator("#dream-body")).toHaveValue("Una memoria de prueba con suficiente contenido.");
 });
 
 test("expone el foco de la Perla como un estado accesible", async ({ page }) => {

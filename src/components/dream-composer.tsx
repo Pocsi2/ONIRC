@@ -245,8 +245,8 @@ export function DreamComposer({ mode, dream, initialDate, onClose, onSaved }: Co
           ) : null}
           {error ? <p role="alert" className="rounded-[16px] bg-[rgba(169,26,52,.1)] px-4 py-3 text-sm leading-6 text-memory-accessible [html[data-theme=night]_&]:bg-[rgba(255,145,160,.14)]">{error}</p> : null}
           <div className="flex flex-col-reverse gap-3 border-t border-[var(--border-quiet)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <button type="button" className="min-h-11 px-2 text-sm text-text-secondary underline-offset-4 hover:underline" onClick={closeWithCare}>Cerrar</button>
-            <Button type="submit" disabled={saving}><Feather className="h-4 w-4" />{saving ? "Guardando…" : isEdit ? "Actualizar" : visibility === "public" ? "Guardar y publicar" : "Guardar"}</Button>
+            <button type="button" className="min-h-11 px-2 text-sm text-text-secondary underline-offset-4 hover:underline" onClick={closeWithCare}>Volver a leer</button>
+            <Button type="submit" disabled={saving}><Feather className="h-4 w-4" />{saving ? "Guardando…" : isEdit ? "Actualizar" : visibility === "public" ? "Guardar y publicar" : "Guardar memoria"}</Button>
           </div>
         </form>
 
