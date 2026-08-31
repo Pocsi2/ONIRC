@@ -276,7 +276,9 @@ export function DreamCalendar({ initialMonthKey }: { initialMonthKey: string }) 
                         <button
                           id={dayDreams.length === 1 ? `dream-pearl-${dayDreams[0].id}` : undefined}
                           type="button"
-                          className={cn("pointer-events-auto group relative grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-[9px] font-medium text-text-primary transition-transform duration-[var(--motion-fast)] hover:scale-105 active:scale-[.98] sm:text-[11px]", isToday && "after:absolute after:-bottom-0.5 after:h-px after:w-4 after:bg-memory-electric")}
+                          className={cn("pointer-events-auto group relative grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-[9px] font-medium text-text-primary transition-transform duration-[var(--motion-fast)] hover:scale-105 active:scale-[.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-memory-accessible/70 focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--surface-canvas)] sm:text-[11px]", isToday && "after:absolute after:-bottom-0.5 after:h-px after:w-4 after:bg-memory-electric")}
+                          aria-pressed={selectedDreamId !== null && dayDreams.some((dream) => dream.id === selectedDreamId)}
+                          data-pearl-state={selectedDreamId !== null && dayDreams.some((dream) => dream.id === selectedDreamId) ? "selected" : dayDreams.length > 1 ? "multiple" : "default"}
                           aria-label={dayDreams.length === 1 ? `Abrir sueño: ${dayDreams[0].title}, ${formatDreamDate(date)}` : `Abrir ${dayDreams.length} sueños del ${formatDreamDate(date)}`}
                           onPointerEnter={() => setPreviewDate(date)}
                           onPointerLeave={() => setPreviewDate(null)}

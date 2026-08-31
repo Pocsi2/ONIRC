@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import type { Dream } from "@/lib/dreams";
 import { formatDreamDate } from "@/lib/dreams";
 import { isPublicArchiveAvailable } from "@/lib/archive-state";
-import { reducedTransition, transitions } from "@/lib/motion/tokens";
+import { withReducedMotion, memoryReturn } from "@/lib/motion/variants";
 
 type DreamFocusProps = {
   dream: Dream;
@@ -39,6 +39,7 @@ export function DreamFocus({ dream, onBack, onEdit, onDelete, canShare, publicNa
   const [pseudonym, setPseudonym] = React.useState(publicName ?? "");
   const [publicError, setPublicError] = React.useState("");
   const isPublic = dream.visibility === "public";
+  const focusVariants = withReducedMotion(memoryReturn, reducedMotion);
 
   React.useEffect(() => {
     window.setTimeout(() => backRef.current?.focus(), 30);
@@ -47,10 +48,10 @@ export function DreamFocus({ dream, onBack, onEdit, onDelete, canShare, publicNa
   return (
     <motion.section
       aria-label={`Sueño: ${dream.title}`}
-      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-      animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-      transition={reducedMotion ? reducedTransition : transitions.dream}
+      initial="hidden"
+      animate="visible"
+      exit="hidden"
+      variants={focusVariants}
       className="fixed inset-0 z-focus overflow-y-auto bg-[color-mix(in_srgb,var(--surface-canvas)_94%,transparent)] px-4 pb-8 pt-24 sm:px-6 sm:pt-28 lg:px-8"
     >
       <div className="mx-auto max-w-6xl">

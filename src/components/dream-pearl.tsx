@@ -4,7 +4,7 @@ import type * as React from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { Dream } from "@/lib/dreams";
 import { motionSprings, reducedTransition, transitions } from "@/lib/motion/tokens";
-import { pearlMotion, withReducedMotion } from "@/lib/motion/variants";
+import { motionVariants, withReducedMotion } from "@/lib/motion/variants";
 import { cn } from "@/lib/utils";
 
 const hueClass: Record<Dream["hue"], string> = {
@@ -43,7 +43,13 @@ export function DreamPearl({
     lg: "h-9 w-9",
     xl: "h-20 w-20 sm:h-28 sm:w-28",
   }[size];
-  const variants = withReducedMotion(pearlMotion, reducedMotion);
+  const variants = withReducedMotion({
+    rest: motionVariants.pearlHover.rest,
+    hover: motionVariants.pearlHover.hover,
+    focus: { ...motionVariants.pearlSelected.rest, scale: 1.08 },
+    selected: motionVariants.pearlSelected.selected,
+    tap: { scale: 0.985 },
+  }, reducedMotion);
   const sharedElementStyle = transitionName ? ({ viewTransitionName: transitionName } as React.CSSProperties) : undefined;
 
   return (
@@ -56,6 +62,7 @@ export function DreamPearl({
       whileTap={interactive && !reducedMotion ? "tap" : undefined}
       variants={variants}
       transition={interactive && !reducedMotion ? motionSprings.pearl : reducedMotion ? reducedTransition : transitions.dream}
+      data-pearl-state={selected ? "selected" : focused ? "focus" : multiple ? "multiple" : "default"}
       className={cn("relative inline-grid shrink-0 place-items-center rounded-full will-change-transform", dimensions, (selected || focused) && "z-focus", className)}
     >
       <span className={cn("absolute inset-[-65%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.6),rgba(221,242,239,.17)_38%,transparent_70%)] opacity-30 blur-md", multiple && "inset-[-82%] opacity-42", (selected || focused) && "opacity-75 blur-lg")} />

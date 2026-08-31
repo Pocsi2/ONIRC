@@ -120,6 +120,20 @@ test("mantiene privada la referencia EEG/fMRI y hace explícita la publicación"
   await expect(page.getByRole("alert").filter({ hasText: "Inicia sesión" })).toBeVisible();
 });
 
+test("expone el foco de la Perla como un estado accesible", async ({ page }) => {
+  await startWithEmptyCalendar(page);
+  await recordDream(page, "Perla enfocada", "Un punto de luz marcaba el día sin hacer ruido.");
+  const pearl = page.getByRole("button", { name: /Abrir sueño: Perla enfocada/ });
+
+  await expect(pearl).toHaveAttribute("aria-pressed", "false");
+  await pearl.focus();
+  await expect(pearl).toBeFocused();
+  await pearl.press("Enter");
+  await expect(page).toHaveURL(/month=\d{4}-\d{2}.*dream=/);
+  await expect(pearl).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Perla enfocada" })).toBeVisible();
+});
+
 test("conserva el formulario cuando el archivo público está congelado", async ({ page }) => {
   await startWithEmptyCalendar(page);
   await page.getByRole("button", { name: "Registrar sueño" }).click();
